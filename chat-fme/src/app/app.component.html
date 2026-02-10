@@ -1,0 +1,53 @@
+<div class="chat-container">
+  <h1>{{ title }}</h1>
+
+  <div class="chat-modal" [class.collapsed]="!isChatExpanded()">
+    <div class="chat-header">
+      <h3 class="chat-title">Mensagens do Chat</h3>
+      <div class="chat-info">
+        <span class="card-count">{{ cards().length }} / 5</span>
+        <button
+          (click)="toggleChat()"
+          class="toggle-button"
+          [attr.aria-label]="
+            isChatExpanded() ? 'Minimizar chat' : 'Expandir chat'
+          "
+        >
+          {{ isChatExpanded() ? "-" : "+" }}
+        </button>
+      </div>
+    </div>
+
+    @if (isChatExpanded()) {
+      <div class="chat-body">
+        @for (card of cards(); track card.id) {
+          <div class="chat-card">
+            <div class="card-content">
+              <span class="card-id">Card #{{ card.id }}</span>
+              <p class="card-message">{{ card.message }}</p>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state">
+            <p>Nenhuma mensagem ainda</p>
+            <p class="hint">
+              Digite uma mensagem acima para criar o primeiro card!
+            </p>
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <div class="input-area">
+    <input
+      type="text"
+      [value]="currentMessage()"
+      (input)="onMessageInput($event)"
+      (keyup.enter)="addMessage()"
+      placeholder="Digite sua mensagem..."
+      class="message-input"
+    />
+    <button (click)="addMessage()" class="send-button">Enviar</button>
+  </div>
+</div>
