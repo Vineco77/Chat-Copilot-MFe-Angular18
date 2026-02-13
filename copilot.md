@@ -1,8 +1,8 @@
 # 🎓 Curso: Chat MFe com Angular 18 + Clean Architecture
 
-> **Última atualização:** 09/02/2026
+> **Última atualização:** 12/02/2026
 > **Status:** Em desenvolvimento - Módulo 2 em andamento
-> **Versão:** 1.1.0
+> **Versão:** 1.2.0
 
 ---
 
@@ -204,22 +204,22 @@ src/
 
 - [x] **Teoria:** O que são Use Cases, características, Dependency Injection
 - [x] `AddMessageUseCase` - Adicionar mensagem (IMPLEMENTADO ✅)
-- [ ] 📌 `LoadCardsUseCase` - Carregar cards do localStorage (PRÓXIMO)
-- [ ] `ToggleCardSizeUseCase` - Expandir/diminuir card
-- [ ] ~~Injeção de dependências com Angular~~ (já configurado no AddMessageUseCase)
+- [x] `LoadCardsUseCase` - Carregar cards do localStorage (IMPLEMENTADO ✅)
+- [x] `ToggleCardSizeUseCase` - Expandir/diminuir card (IMPLEMENTADO ✅)
+- [x] ~~Injeção de dependências com Angular~~ (já configurado no AddMessageUseCase)
 
 #### 2.4 Data Layer
 
 - [x] Interface `ChatRepository` criada (core/repositories/)
 - [x] Implementar repositório: `ChatRepositoryImpl` com localStorage
-- [ ] Adicionar `@Injectable({ providedIn: 'root' })` no ChatRepositoryImpl
-- [ ] Configurar DI no `app.config.ts`
+- [x] Adicionar `@Injectable({ providedIn: 'root' })` no ChatRepositoryImpl
+- [x] Configurar DI no `app.config.ts`
 - [ ] ~~Abstrações para futuras implementações (HTTP, Socket)~~ (futuro)
 
 #### 2.5 Presentation Layer + Facade
 
-- [ ] Criar Facade do Chat (`ChatFacade`)
-- [ ] Conectar componentes aos Use Cases via Facade
+- [x] Criar Facade do Chat (`ChatFacade`)
+- [ ] 📌 Conectar componentes aos Use Cases via Facade
 - [ ] Refatorar `AppComponent` (simplificar para ~25 linhas)
 - [ ] Atualizar template `app.component.html`
 - [ ] Separation of Concerns
@@ -435,7 +435,7 @@ src/
 | Módulo                              | Status | Progresso |
 | ----------------------------------- | ------ | --------- |
 | Módulo 1: Setup e Fundamentos       | ✅     | 100%      |
-| Módulo 2: Clean Architecture        | 🔄     | 40%       |
+| Módulo 2: Clean Architecture        | 🔄     | 80%       |
 | Módulo 3: Funcionalidades Avançadas | ⏳     | 0%        |
 | Módulo 4: Micro Frontends           | ⏳     | 0%        |
 | Módulo 5: Otimização                | ⏳     | 0%        |
@@ -445,9 +445,9 @@ src/
 
 ## 📍 Estado Atual do Projeto
 
-### Última Sessão: 09/02/2026
+### Última Sessão: 12/02/2026
 
-**Módulo em andamento:** 2.3 - Use Cases (Casos de Uso)
+**Módulo em andamento:** 2.5 - Presentation Layer + Facade
 
 #### ✅ O que foi concluído:
 
@@ -512,33 +512,68 @@ src/
   - Persiste via `chatRepository.save()`
   - Retorna novo array imutável
 
+- ✅ `LoadCardsUseCase` implementado em `core/usecases/load-cards.usecase.ts`
+  - Usa `@Injectable({ providedIn: 'root' }}`
+  - Recebe `ChatRepository` via DI com `@Inject('ChatRepository')`
+  - Método `execute()` sem parâmetros
+  - Delega para `chatRepository.load()`
+  - Retorna array de ChatCard
+
+- ✅ `ToggleCardSizeUseCase` implementado em `core/usecases/toggle-card-size.usecase.ts`
+  - Usa `@Injectable({ providedIn: 'root' }}`
+  - **Não precisa de dependências** (função pura)
+  - Método `execute(currentState: boolean): boolean`
+  - Retorna `!currentState` (inverte o boolean)
+  - Exemplo de Use Case sem repositório
+
+**2.4 - Data Layer: COMPLETO**
+
+- ✅ `ChatRepositoryImpl` agora é `@Injectable({ providedIn: 'root' })`
+- ✅ Provider configurado em `app.config.ts`:
+  ```typescript
+  { provide: 'ChatRepository', useClass: ChatRepositoryImpl }
+  ```
+- ✅ Dependency Injection totalmente funcional
+
+**2.5 - Presentation Layer: ChatFacade**
+
+- ✅ `ChatFacade` implementado em `ui/chat/chat.facade.ts`
+  - Gerencia 3 Signals:
+    - `_cards` - Lista de cards
+    - `_currentMessage` - Mensagem sendo digitada
+    - `_isChatExpanded` - Estado expandido/colapsado
+  - Expõe Signals como readonly via `asReadonly()`
+  - Injeta os 3 Use Cases via DI
+  - 4 métodos públicos:
+    - `loadCards()` - Carrega cards do localStorage
+    - `addMessage(message)` - Adiciona nova mensagem
+    - `updateCurrentMessage(message)` - Atualiza input
+    - `toggleChatSize()` - Alterna tamanho do chat
+  - Orquestra Use Cases corretamente
+  - Gerencia `nextCardId` internamente
+
 #### 📌 Próximos Passos (quando retomar):
 
-1. **Criar `LoadCardsUseCase`** (`core/usecases/load-cards.usecase.ts`)
-   - Responsabilidade: Carregar cards do localStorage
-   - Método: `execute(): ChatCard[]`
-   - Chama `chatRepository.load()`
+1. **Refatorar `AppComponent`** (`app.component.ts`)
+   - Injetar `ChatFacade` via constructor
+   - Remover Signals privados (cards, currentMessage, isChatExpanded)
+   - Remover `nextCardId` e `MAX_CARDS`
+   - Criar getters para expor Signals do Facade
+   - Métodos `onMessageInput()`, `addMessage()`, `toggleChat()` delegam para Facade
+   - Reduzir de ~56 linhas para ~25 linhas
 
-2. **Criar `ToggleCardSizeUseCase`** (`core/usecases/toggle-card-size.usecase.ts`)
-   - Responsabilidade: Inverter estado expandido/colapsado
-   - Método: `execute(currentState: boolean): boolean`
-   - Retorna `!currentState`
+2. **Adicionar inicialização no AppComponent**
+   - Chamar `chatFacade.loadCards()` no `ngOnInit()` ou constructor
+   - Carregar cards salvos ao iniciar a aplicação
 
-3. **Adicionar `@Injectable` no `ChatRepositoryImpl`**
-   - Adicionar `@Injectable({ providedIn: 'root' })`
+3. **Testar aplicação end-to-end**
+   - Verificar se adiciona mensagens
+   - Verificar se persiste no localStorage
+   - Verificar se carrega ao recarregar página
+   - Verificar toggle de tamanho
 
-4. **Configurar Dependency Injection no `app.config.ts`**
-   - Adicionar provider: `{ provide: 'ChatRepository', useClass: ChatRepositoryImpl }`
-
-5. **Criar `ChatFacade`** (`presentation/chat/chat.facade.ts`)
-   - Gerenciar estado com Signals
-   - Orquestrar Use Cases
-   - Expor API para AppComponent
-
-6. **Refatorar `AppComponent`**
-   - Injetar ChatFacade
-   - Remover toda lógica de negócio
-   - Transformar em "dumb component"
+4. **Atualizar template se necessário**
+   - Ajustar bindings para usar getters do AppComponent
 
 #### 🗂️ Estrutura Atual de Arquivos
 
@@ -551,54 +586,69 @@ chat-fme/
     │   ├── repositories/
     │   │   └── chat.repository.ts ✅
     │   └── usecases/
-    │       └── add-message.usecase.ts ✅
+    │       ├── add-message.usecase.ts ✅
+    │       ├── load-cards.usecase.ts ✅
+    │       └── toggle-card-size.usecase.ts ✅
     ├── data/
     │   └── repositories/
-    │       └── chat-repository.impl.ts ✅ (falta @Injectable)
+    │       └── chat-repository.impl.ts ✅
     ├── ui/
     │   └── chat/
-    │       └── chat.component.ts (vazio)
-    ├── app.component.ts (precisa refatorar)
+    │       ├── chat.component.ts (vazio)
+    │       └── chat.facade.ts ✅
+    ├── app.component.ts 📌 (precisa refatorar)
     ├── app.component.html
     ├── app.component.scss
-    └── app.config.ts (precisa configurar DI)
+    └── app.config.ts ✅
 ```
 
 #### ⚠️ Pontos de Atenção
 
-1. **AddMessageUseCase usa `@Inject('ChatRepository')`**
-   - Injeção via string token
-   - Requer configuração no `app.config.ts` com mesmo token
-   - Alternativa: injetar diretamente `ChatRepository` (interface)
+1. **Use Cases usam `@Inject('ChatRepository')`**
+   - Injeção via string token configurada no `app.config.ts`
+   - Provider: `{ provide: 'ChatRepository', useClass: ChatRepositoryImpl }`
+   - Sistema de DI totalmente funcional ✅
 
-2. **ChatRepositoryImpl ainda não está injetável**
-   - Falta adicionar `@Injectable({ providedIn: 'root' })`
-   - Necessário para DI funcionar
-
-3. **AppComponent ainda tem toda a lógica de negócio**
-   - Após criar Facade, precisará ser refatorado completamente
+2. **AppComponent precisa ser refatorado**
+   - Ainda tem toda a lógica de negócio (Signals, MAX_CARDS, nextCardId)
+   - Precisa injetar ChatFacade e delegar tudo
    - Tamanho esperado: ~25 linhas (atualmente ~56 linhas)
+   - **Última etapa do Módulo 2!**
+
+3. **ChatFacade gerencia todo o estado**
+   - 3 Signals encapsulados com readonly
+   - Orquestra 3 Use Cases
+   - API pública simples com 4 métodos
+   - Pronto para ser usado pelo AppComponent
 
 #### 📚 Conceitos Aprendidos
 
 - ✅ Clean Architecture: separação em camadas
 - ✅ Domain Layer: Entities + Interfaces de Repositories
 - ✅ Use Cases: funções puras com uma responsabilidade
-- ✅ Dependency Injection: inversão de dependências
+- ✅ Dependency Injection: inversão de dependências com string tokens
 - ✅ Repository Pattern: abstração de persistência
 - ✅ Imutabilidade: retornar novos arrays ao invés de mutar
+- ✅ Facade Pattern: simplificar interface complexa
+- ✅ Signals readonly: encapsulamento de estado reativo
+- ✅ Separation of Concerns: camadas desacopladas
+- ✅ Provider configuration: `provide` + `useClass`
 
 #### 🎯 Meta do Módulo 2
 
-**Status:** 40% concluído
+**Status:** 80% concluído 🎉
 
-**Falta implementar:**
+**Implementado nesta sessão (12/02/2026):**
 
-- 2 Use Cases (LoadCards, ToggleCardSize)
-- Configurar DI completo
-- Criar ChatFacade
-- Refatorar AppComponent
-- Testar aplicação end-to-end
+- ✅ 3 Use Cases completos (Add, Load, Toggle)
+- ✅ DI configurado e funcional
+- ✅ ChatFacade implementado
+- ✅ Repository com @Injectable
+
+**Falta para 100%:**
+
+- 📌 Refatorar AppComponent (~20% restante)
+- 📌 Testar aplicação end-to-end
 
 ---
 
@@ -625,6 +675,22 @@ chat-fme/
 ---
 
 ## 🔄 Changelog
+
+### [1.2.0] - 2026-02-12
+
+- ✅ Concluído Módulo 2.3 - Use Cases (100%)
+  - Implementado `LoadCardsUseCase`
+  - Implementado `ToggleCardSizeUseCase`
+- ✅ Concluído Módulo 2.4 - Data Layer (100%)
+  - Adicionado `@Injectable` no ChatRepositoryImpl
+  - Configurado provider no app.config.ts
+- ✅ Concluído Módulo 2.5 - ChatFacade (100%)
+  - Criado ChatFacade completo com 4 métodos
+  - Gerenciamento de estado com 3 Signals readonly
+  - Orquestração de 3 Use Cases
+- 📝 Atualizado status do Módulo 2 para 80% de progresso
+- 📌 Falta apenas refatorar AppComponent para 100%
+- 📚 Adicionados novos conceitos aprendidos (Facade, Signals readonly)
 
 ### [1.1.0] - 2026-02-09
 
@@ -653,10 +719,10 @@ Ao iniciar uma nova conversa sobre este curso, compartilhe as seguintes informa�
 Estou seguindo o curso de Chat MFe com Angular 18.
 Contexto completo em: copilot.md
 
-Módulo atual: 2.3 - Use Cases (Casos de Uso)
-Progresso: 40% do Módulo 2 concluído
-Última implementação: AddMessageUseCase
-Próximo: LoadCardsUseCase
+Módulo atual: 2.5 - Presentation Layer + Facade
+Progresso: 80% do Módulo 2 concluído
+Última implementação: ChatFacade
+Próximo: Refatorar AppComponent
 
 Dúvida/Solicitação: [sua pergunta]
 ```
@@ -664,18 +730,22 @@ Dúvida/Solicitação: [sua pergunta]
 ### 🔖 Quick Reference - Estado Atual
 
 **Arquivos já implementados:**
+
 - ✅ `core/entities/chat-card.entity.ts`
 - ✅ `core/repositories/chat.repository.ts`
 - ✅ `core/usecases/add-message.usecase.ts`
-- ✅ `data/repositories/chat-repository.impl.ts`
+- ✅ `core/usecases/load-cards.usecase.ts`
+- ✅ `core/usecases/toggle-card-size.usecase.ts`
+- ✅ `data/repositories/chat-repository.impl.ts` (com @Injectable)
+- ✅ `app.config.ts` (DI configurado)
+- ✅ `ui/chat/chat.facade.ts`
 
-**Próxima tarefa:** Criar `LoadCardsUseCase`
+**Próxima tarefa:** Refatorar `AppComponent`
 
 **Pendente:**
-- `ToggleCardSizeUseCase`
-- Configurar DI no `app.config.ts`
-- Criar `ChatFacade`
-- Refatorar `AppComponent`
+
+- Refatorar `AppComponent` (última etapa do Módulo 2)
+- Testar aplicação completa
 
 ---
 

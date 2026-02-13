@@ -1,6 +1,8 @@
+import { Injectable } from '@angular/core';
 import { ChatCard } from '../../core/entities/chat-card.entity';
 import { ChatRepository } from '../../core/repositories/chat.repository';
 
+@Injectable({ providedIn: 'root' })
 export class ChatRepositoryImpl implements ChatRepository {
   save(cards: ChatCard[]): void {
     localStorage.setItem('cards', JSON.stringify(cards));
