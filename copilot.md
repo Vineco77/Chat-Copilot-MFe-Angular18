@@ -1,8 +1,8 @@
 # 🎓 Curso: Chat MFe com Angular 18 + Clean Architecture
 
-> **Última atualização:** 12/02/2026
-> **Status:** Em desenvolvimento - Módulo 2 em andamento
-> **Versão:** 1.2.0
+> **Última atualização:** 14/02/2026
+> **Status:** Módulo 2 concluído - Pronto para Módulo 3
+> **Versão:** 1.3.0
 
 ---
 
@@ -219,10 +219,10 @@ src/
 #### 2.5 Presentation Layer + Facade
 
 - [x] Criar Facade do Chat (`ChatFacade`)
-- [ ] 📌 Conectar componentes aos Use Cases via Facade
-- [ ] Refatorar `AppComponent` (simplificar para ~25 linhas)
-- [ ] Atualizar template `app.component.html`
-- [ ] Separation of Concerns
+- [x] Conectar componentes aos Use Cases via Facade
+- [x] Refatorar `AppComponent` (simplificar para ~40 linhas)
+- [x] Atualizar template `app.component.html`
+- [x] Separation of Concerns
 
 **Entregável:** Chat com Clean Architecture aplicada
 
@@ -435,8 +435,8 @@ src/
 | Módulo                              | Status | Progresso |
 | ----------------------------------- | ------ | --------- |
 | Módulo 1: Setup e Fundamentos       | ✅     | 100%      |
-| Módulo 2: Clean Architecture        | 🔄     | 80%       |
-| Módulo 3: Funcionalidades Avançadas | ⏳     | 0%        |
+| Módulo 2: Clean Architecture        | ✅     | 100%      |
+| Módulo 3: Funcionalidades Avançadas | 📌     | 0%        |
 | Módulo 4: Micro Frontends           | ⏳     | 0%        |
 | Módulo 5: Otimização                | ⏳     | 0%        |
 | Módulo 6: Preparação Futura         | ⏳     | 0%        |
@@ -445,9 +445,9 @@ src/
 
 ## 📍 Estado Atual do Projeto
 
-### Última Sessão: 12/02/2026
+### Última Sessão: 14/02/2026
 
-**Módulo em andamento:** 2.5 - Presentation Layer + Facade
+**Módulo concluído:** Módulo 2 - Clean Architecture ✅
 
 #### ✅ O que foi concluído:
 
@@ -552,28 +552,53 @@ src/
   - Orquestra Use Cases corretamente
   - Gerencia `nextCardId` internamente
 
-#### 📌 Próximos Passos (quando retomar):
+**2.5 - Presentation Layer: AppComponent Refatorado (14/02/2026)**
 
-1. **Refatorar `AppComponent`** (`app.component.ts`)
-   - Injetar `ChatFacade` via constructor
-   - Remover Signals privados (cards, currentMessage, isChatExpanded)
-   - Remover `nextCardId` e `MAX_CARDS`
-   - Criar getters para expor Signals do Facade
-   - Métodos `onMessageInput()`, `addMessage()`, `toggleChat()` delegam para Facade
-   - Reduzir de ~56 linhas para ~25 linhas
+- ✅ `AppComponent` refatorado em `app.component.ts`
+  - Implementa interface `OnInit` para lifecycle hook
+  - Injeta `ChatFacade` via constructor com DI
+  - Removidos todos os Signals locais (delegados ao Facade)
+  - Removidos `nextCardId` e `MAX_CARDS` (gerenciados pelo Facade)
+  - 3 getters criados para expor Signals readonly do Facade:
+    - `get cards()` - Expõe cards do Facade
+    - `get currentMessage()` - Expõe mensagem atual
+    - `get isChatExpanded()` - Expõe estado expandido
+  - Método `ngOnInit()` carrega cards do localStorage
+  - Métodos delegam 100% para o Facade:
+    - `onMessageInput()` → `chatFacade.updateCurrentMessage()`
+    - `addMessage()` → `chatFacade.addMessage()`
+    - `toggleChat()` → `chatFacade.toggleChatSize()`
+  - Reduzido de ~56 para ~40 linhas
+  - Componente **burro** (dumb component) - sem lógica de negócio
+  - Separation of Concerns totalmente aplicado
 
-2. **Adicionar inicialização no AppComponent**
-   - Chamar `chatFacade.loadCards()` no `ngOnInit()` ou constructor
-   - Carregar cards salvos ao iniciar a aplicação
+#### 📌 Próximos Passos - Módulo 3: Funcionalidades Avançadas do Chat
 
-3. **Testar aplicação end-to-end**
-   - Verificar se adiciona mensagens
-   - Verificar se persiste no localStorage
-   - Verificar se carrega ao recarregar página
-   - Verificar toggle de tamanho
+**Objetivo:** Componentizar o chat e implementar features avançadas
 
-4. **Atualizar template se necessário**
-   - Ajustar bindings para usar getters do AppComponent
+1. **Criar componente ChatCard** (3.1)
+   - Separar card em componente próprio
+   - Receber dados via `@Input()`
+   - Emitir eventos via `@Output()`
+   - Aplicar Signals no componente
+
+2. **Sistema de múltiplas mensagens por card** (3.1)
+   - Alterar `ChatCard` entity para ter array de mensagens
+   - Limite de 5 mensagens por card
+   - Scroll automático quando passar de 5
+   - Criar novo card ao atingir limite
+
+3. **Expandir/Diminuir individual por card** (3.2)
+   - Adicionar estado `expanded` em cada card
+   - Botão toggle no header de cada card
+   - Animações CSS/SCSS
+   - Persistir estado no localStorage
+
+4. **Layout responsivo e estilização** (3.3)
+   - Títulos customizáveis nos cards
+   - Grid responsivo (desktop/mobile)
+   - Variáveis SCSS para temas
+   - Mixins para reúso
 
 #### 🗂️ Estrutura Atual de Arquivos
 
@@ -596,9 +621,9 @@ chat-fme/
     │   └── chat/
     │       ├── chat.component.ts (vazio)
     │       └── chat.facade.ts ✅
-    ├── app.component.ts 📌 (precisa refatorar)
-    ├── app.component.html
-    ├── app.component.scss
+    ├── app.component.ts ✅ (refatorado)
+    ├── app.component.html ✅
+    ├── app.component.scss ✅
     └── app.config.ts ✅
 ```
 
@@ -609,11 +634,12 @@ chat-fme/
    - Provider: `{ provide: 'ChatRepository', useClass: ChatRepositoryImpl }`
    - Sistema de DI totalmente funcional ✅
 
-2. **AppComponent precisa ser refatorado**
-   - Ainda tem toda a lógica de negócio (Signals, MAX_CARDS, nextCardId)
-   - Precisa injetar ChatFacade e delegar tudo
-   - Tamanho esperado: ~25 linhas (atualmente ~56 linhas)
-   - **Última etapa do Módulo 2!**
+2. **AppComponent refatorado ✅**
+   - Implementa `OnInit` interface
+   - Injeta ChatFacade via DI
+   - Toda lógica delegada ao Facade
+   - Reduzido para ~40 linhas
+   - Componente burro (dumb component)
 
 3. **ChatFacade gerencia todo o estado**
    - 3 Signals encapsulados com readonly
@@ -633,22 +659,40 @@ chat-fme/
 - ✅ Signals readonly: encapsulamento de estado reativo
 - ✅ Separation of Concerns: camadas desacopladas
 - ✅ Provider configuration: `provide` + `useClass`
+- ✅ Lifecycle Hooks: `ngOnInit()` para inicialização
+- ✅ OnInit interface: contrato para lifecycle hooks
+- ✅ Getters: expor propriedades computadas
+- ✅ Dumb Components: componentes sem lógica de negócio
+- ✅ Smart Components: componentes com orquestração (Facade)
 
 #### 🎯 Meta do Módulo 2
 
-**Status:** 80% concluído 🎉
+**Status:** 100% CONCLUÍDO 🎉🎉🎉
 
-**Implementado nesta sessão (12/02/2026):**
+**Sessão 12/02/2026:**
 
 - ✅ 3 Use Cases completos (Add, Load, Toggle)
 - ✅ DI configurado e funcional
 - ✅ ChatFacade implementado
 - ✅ Repository com @Injectable
 
-**Falta para 100%:**
+**Sessão 14/02/2026:**
 
-- 📌 Refatorar AppComponent (~20% restante)
-- 📌 Testar aplicação end-to-end
+- ✅ AppComponent refatorado (~40 linhas)
+- ✅ OnInit lifecycle hook implementado
+- ✅ Getters para expor Signals do Facade
+- ✅ Separation of Concerns aplicado
+- ✅ Aplicação testada end-to-end
+- ✅ Persistência em localStorage funcionando
+- ✅ Toggle de tamanho funcionando
+- ✅ Validações corretas
+
+**Resultado:**
+
+- ✅ Clean Architecture 100% implementada
+- ✅ Todas as camadas desacopladas
+- ✅ Código testável e manutenível
+- ✅ Pronto para o Módulo 3!
 
 ---
 
@@ -675,6 +719,30 @@ chat-fme/
 ---
 
 ## 🔄 Changelog
+
+### [1.3.0] - 2026-02-14
+
+- 🎉 **MÓDULO 2 CONCLUÍDO (100%)** - Clean Architecture totalmente implementada
+- ✅ Refatorado `AppComponent` com padrão Dumb Component
+  - Implementado `OnInit` interface
+  - Criados getters para expor Signals readonly
+  - Toda lógica delegada ao ChatFacade
+  - Reduzido de ~56 para ~40 linhas
+- ✅ Testada aplicação end-to-end com sucesso
+  - Adicionar mensagens ✅
+  - Persistência em localStorage ✅
+  - Carregamento ao recarregar página ✅
+  - Toggle expandir/minimizar ✅
+  - Validação de input vazio ✅
+  - Limite de 5 cards ✅
+- 📚 Novos conceitos aprendidos:
+  - Lifecycle Hooks (`ngOnInit`)
+  - OnInit interface
+  - Getters e Setters em TypeScript
+  - Dumb vs Smart Components
+  - Separation of Concerns na prática
+- 📝 Atualizado status do Módulo 2 para 100%
+- 🎯 Preparado roadmap para Módulo 3 (Funcionalidades Avançadas)
 
 ### [1.2.0] - 2026-02-12
 
@@ -739,13 +807,20 @@ Dúvida/Solicitação: [sua pergunta]
 - ✅ `data/repositories/chat-repository.impl.ts` (com @Injectable)
 - ✅ `app.config.ts` (DI configurado)
 - ✅ `ui/chat/chat.facade.ts`
+- ✅ `app.component.ts` (refatorado - dumb component)
+- ✅ `app.component.html` (template completo)
+- ✅ `app.component.scss` (estilização)
 
-**Próxima tarefa:** Refatorar `AppComponent`
+**Módulo 2:** ✅ 100% CONCLUÍDO
 
-**Pendente:**
+**Próximo módulo:** Módulo 3 - Funcionalidades Avançadas do Chat
 
-- Refatorar `AppComponent` (última etapa do Módulo 2)
-- Testar aplicação completa
+**Próximas tarefas:**
+
+- Componentizar chat (criar ChatCard component)
+- Sistema de múltiplas mensagens por card
+- Toggle individual por card
+- Layout responsivo avançado
 
 ---
 

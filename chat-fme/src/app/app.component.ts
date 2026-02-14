@@ -1,5 +1,5 @@
-import { Component, signal } from '@angular/core';
-import { ChatCard } from './core/entities/chat-card.entity';
+import { ChatFacade } from './ui/chat/chat.facade';
+import { Component, OnInit } from '@angular/core';
 
 @Component({
   selector: 'app-root',
@@ -8,49 +8,36 @@ import { ChatCard } from './core/entities/chat-card.entity';
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
-export class AppComponent {
+export class AppComponent implements OnInit {
   title = 'Chat-MFe';
+  constructor(private readonly chatFacade: ChatFacade) {}
+  ngOnInit() {
+    this.chatFacade.loadCards();
+  }
 
-  currentMessage = signal('');
+  get cards() {
+    return this.chatFacade.cards;
+  }
 
-  cards = signal<ChatCard[]>([]);
+  get currentMessage() {
+    return this.chatFacade.currentMessage;
+  }
 
-  isChatExpanded = signal(true);
-
-  private nextCardId = 1;
-  private readonly MAX_CARDS = 5;
+  get isChatExpanded() {
+    return this.chatFacade.isChatExpanded;
+  }
 
   onMessageInput(event: Event) {
     const inputElement = event.target as HTMLInputElement;
-    this.currentMessage.set(inputElement.value);
+    this.chatFacade.updateCurrentMessage(inputElement.value);
   }
 
   addMessage() {
     const message = this.currentMessage();
-
-    if (!message.trim()) {
-      return;
-    }
-
-    this.cards.update((currentCards) => {
-      const newCard: ChatCard = {
-        id: this.nextCardId++,
-        message: message,
-      };
-
-      const updatedCards = [...currentCards, newCard];
-
-      if (updatedCards.length > this.MAX_CARDS) {
-        return updatedCards.slice(1);
-      }
-
-      return updatedCards;
-    });
-
-    this.currentMessage.set('');
+    this.chatFacade.addMessage(message);
   }
 
   toggleChat() {
-    this.isChatExpanded.update((expanded) => !expanded);
+    this.chatFacade.toggleChatSize();
   }
 }
